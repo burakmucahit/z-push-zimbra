@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# dist/z-push-kurulum-<sürüm>.sh dosyasını üretir
+# Builds dist/z-push-install-<version>.sh
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TAG="2.7.7"
 COMMIT="c5c8bdde144e70c86fafe6eef9a1c4e6b6d382dc"
 SRC="$HERE/vendor/z-push-$TAG.tar.gz"
-OUT="$HERE/dist/z-push-kurulum-$TAG.sh"
+OUT="$HERE/dist/z-push-install-$TAG.sh"
 W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
 
 if [[ ! -f "$SRC" ]]; then
-  echo "==> Z-Push $TAG resmî depodan alınıyor"
+  echo "==> Fetching Z-Push $TAG from the official repository"
   git -c advice.detachedHead=false clone -q --depth 1 --branch "$TAG" https://github.com/Z-Hub/Z-Push.git "$W/repo"
-  [[ "$(git -C "$W/repo" rev-parse HEAD)" == "$COMMIT" ]] || { echo "HATA: beklenmeyen commit"; exit 1; }
+  [[ "$(git -C "$W/repo" rev-parse HEAD)" == "$COMMIT" ]] || { echo "ERROR: unexpected commit"; exit 1; }
   cp -R "$W/repo/src" "$W/z-push-$TAG"
   cp "$W/repo/LICENSE" "$W/z-push-$TAG/LICENSE"
   tar -C "$W" --owner=0 --group=0 -czf "$SRC" "z-push-$TAG"
@@ -27,31 +27,31 @@ tar -C "$W/p" --owner=0 --group=0 -czf "$W/payload.tar.gz" .
 SUM="$(sha256sum "$W/payload.tar.gz" | cut -d' ' -f1)"
 cat >"$OUT" <<HEADER
 #!/usr/bin/env bash
-# Z-Push $TAG + Zimbra tek dosyalık kurulum.
-#   sudo bash $(basename "$OUT")             kurar veya günceller
-#   sudo bash $(basename "$OUT") --kaldir    kaldırır (eşitleme durumu korunur)
-#   sudo bash $(basename "$OUT") --sil       kaldırır, eşitleme durumu ve günlükler dahil
+# Z-Push $TAG + Zimbra single-file installer.
+#   sudo bash $(basename "$OUT")             install or update
+#   sudo bash $(basename "$OUT") --uninstall  remove (keeps sync state)
+#   sudo bash $(basename "$OUT") --purge      remove including sync state and logs
 set -euo pipefail
 case "\${1:-}" in
-  ""|--kaldir|--sil) ;;
-  *) echo "kullanım: sudo bash \$0 [--kaldir|--sil]"; exit 1 ;;
+  ""|--uninstall|--purge) ;;
+  *) echo "usage: sudo bash \$0 [--uninstall|--purge]"; exit 1 ;;
 esac
-[[ \$EUID -eq 0 ]] || { echo "root olarak çalıştırın: sudo bash \$0"; exit 1; }
+[[ \$EUID -eq 0 ]] || { echo "run as root: sudo bash \$0"; exit 1; }
 D="\$(mktemp -d)"
 trap 'rm -rf "\$D"' EXIT
-START="\$(awk '/^__ARSIV__\$/{print NR+1; exit}' "\$0")"
+START="\$(awk '/^__ARCHIVE__\$/{print NR+1; exit}' "\$0")"
 tail -n "+\$START" "\$0" >"\$D/payload.tar.gz"
-echo "$SUM  \$D/payload.tar.gz" | sha256sum -c --quiet || { echo "HATA: paket bozuk (yeniden kopyalayın)"; exit 1; }
+echo "$SUM  \$D/payload.tar.gz" | sha256sum -c --quiet || { echo "ERROR: package is corrupt (copy it again)"; exit 1; }
 tar -xzf "\$D/payload.tar.gz" -C "\$D"
 case "\${1:-}" in
   "") bash "\$D/install.sh" ;;
-  --kaldir) bash "\$D/uninstall.sh" ;;
-  --sil) bash "\$D/uninstall.sh" --sil ;;
+  --uninstall) bash "\$D/uninstall.sh" ;;
+  --purge) bash "\$D/uninstall.sh" --purge ;;
 esac
 exit 0
-__ARSIV__
+__ARCHIVE__
 HEADER
 cat "$W/payload.tar.gz" >>"$OUT"
 chmod 755 "$OUT"
-echo "HAZIR: $OUT ($(du -h "$OUT" | cut -f1))"
+echo "DONE: $OUT ($(du -h "$OUT" | cut -f1))"
 echo "SHA-256: $(sha256sum "$OUT" | cut -d' ' -f1)"

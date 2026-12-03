@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Zimbra proxy ActiveSync yönlendirmesi
-#   proxy.sh            uygula
-#   proxy.sh --denetle  eksikse uygula, tamsa sessizce çık (cron)
-#   proxy.sh --geri     özgün bloğu geri koy
+# ActiveSync routing in the Zimbra proxy
+#   proxy.sh            apply
+#   proxy.sh --check    apply only if missing, otherwise stay silent (cron)
+#   proxy.sh --revert   restore the original block
 set -euo pipefail
-[[ $EUID -eq 0 ]] || { echo "root olarak çalıştırın"; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "run as root"; exit 1; }
 MODE="${1:-}"
 T=/opt/zimbra/conf/nginx/templates
 SAVE=/var/lib/zpush-proxy
 install -d -m 700 "$SAVE"
 exec 9>/run/z-push-proxy.lock
-flock -w 300 9 || { echo "HATA: başka bir proxy.sh hâlâ çalışıyor"; exit 1; }
+flock -w 300 9 || { echo "ERROR: another proxy.sh is still running"; exit 1; }
 
 OUT="$(python3 -I - "$MODE" "$SAVE" "$T/nginx.conf.web.https.default.template" "$T/nginx.conf.web.https.template" <<'PY'
 import re, sys
@@ -40,12 +40,12 @@ for name in files:
     text = path.read_text()
     found = BLOCK.findall(text)
     if len(found) != 1:
-        raise SystemExit(f"HATA: {path.name} içinde tam bir ActiveSync bloğu bekleniyordu, {len(found)} bulundu")
+        raise SystemExit(f"ERROR: expected exactly one ActiveSync block in {path.name}, found {len(found)}")
     plan.append((path, text, found[0]))
 
 for path, text, block in plan:
     orig = save / (path.name + ".blok")
-    if mode == "--geri":
+    if mode == "--revert":
         if MARK not in block:
             continue
         replacement = orig.read_text()
@@ -56,16 +56,16 @@ for path, text, block in plan:
         replacement = NEW
     with open(path, "w") as f:
         f.write(BLOCK.sub(lambda m: replacement, text, count=1))
-    print("güncellendi:", path.name)
+    print("updated:", path.name)
 PY
 )"
 if [[ -z "$OUT" ]]; then
-  [[ "$MODE" == "--denetle" ]] || echo "proxy şablonları zaten güncel"
+  [[ "$MODE" == "--check" ]] || echo "proxy templates are already up to date"
   exit 0
 fi
 date '+%F %T'
 echo "$OUT"
-echo "==> Zimbra proxy yeniden başlatılıyor"
+echo "==> Restarting Zimbra proxy"
 su - zimbra -c 'zmproxyctl restart' 9>&-
 sleep 3
 su - zimbra -c 'zmproxyctl status' 9>&-

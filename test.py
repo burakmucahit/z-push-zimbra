@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""ActiveSync eşitleme denemesi.
+"""ActiveSync sync test.
 
-ZP_USER=kullanici@alan ZP_PASS=... [ZP_SUBJECT=konu] python3 -I test.py sunucu.adi
+ZP_USER=user@domain ZP_PASS=... [ZP_SUBJECT=text] python3 -I test.py server.name
 """
 import base64, os, sys, urllib.request, urllib.error
 
@@ -14,7 +14,7 @@ RESULTS = []
 
 def check(name, ok, detail=""):
     RESULTS.append(bool(ok))
-    print(("GEÇTİ " if ok else "KALDI ") + name + ("" if ok else f"  -> {detail}"))
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  -> {detail}"))
 
 
 def call(method, cmd=None, body=None, password=PASS, policy=None):
@@ -60,7 +60,7 @@ def enc(tree):
 
 
 def dec(data):
-    """[(yol, metin)] listesi; yol = ((kod sayfası, etiket), ...)"""
+    """List of (path, text); path = ((code page, tag), ...)"""
     i, page, stack, found = 4, 0, [], []
 
     def mb(i):
@@ -98,11 +98,11 @@ def values(found, tag):
     return [v for path, v in found if path and path[-1] == tag]
 
 
-code, headers, _ = call("OPTIONS", password=PASS + "-yanlis")
-check("yanlış parola reddediliyor", code == 401, code)
+code, headers, _ = call("OPTIONS", password=PASS + "-wrong")
+check("wrong password is rejected", code == 401, code)
 code, headers, _ = call("OPTIONS")
 versions = next((v for k, v in headers.items() if k.lower() == "ms-asprotocolversions"), "")
-check("giriş ve ActiveSync sürümleri", code == 200 and "14" in versions, (code, versions))
+check("login and ActiveSync versions", code == 200 and "14" in versions, (code, versions))
 
 def provision(inner, key):
     tree = ((14, 0x05), [((14, 0x06), [((14, 0x07), inner)])])
@@ -112,11 +112,11 @@ def provision(inner, key):
 
 code, f = provision([((14, 0x08), "MS-EAS-Provisioning-WBXML")], "0")
 keys = values(f, (14, 0x09))
-check("ilke isteği", code == 200 and keys, (code, f))
+check("policy request", code == 200 and keys, (code, f))
 key = keys[0] if keys else "0"
 code, f = provision([((14, 0x08), "MS-EAS-Provisioning-WBXML"), ((14, 0x09), key), ((14, 0x0B), "1")], key)
 keys = values(f, (14, 0x09))
-check("ilke onayı", code == 200 and keys, (code, f))
+check("policy acknowledge", code == 200 and keys, (code, f))
 key = keys[0] if keys else key
 
 code, _, body = call("POST", "FolderSync", enc(((7, 0x16), [((7, 0x12), "0")])), policy=key)
@@ -124,10 +124,10 @@ f = dec(body) if code == 200 else []
 ids = values(f, (7, 0x08))
 names = values(f, (7, 0x07))
 types = values(f, (7, 0x0A))
-check("klasör eşitleme", code == 200 and values(f, (7, 0x0C)) and ids, (code, f[:10]))
-print("   klasörler:", ", ".join(names))
+check("folder sync", code == 200 and values(f, (7, 0x0C)) and ids, (code, f[:10]))
+print("   folders:", ", ".join(names))
 inbox = next((i for i, t in zip(ids, types) if t == "2"), None)
-check("gelen kutusu bulundu", inbox, list(zip(names, types)))
+check("inbox found", inbox, list(zip(names, types)))
 
 def sync(sync_key, fetch):
     col = [((0, 0x0B), sync_key), ((0, 0x12), inbox)]
@@ -140,13 +140,13 @@ def sync(sync_key, fetch):
 if inbox:
     code, f = sync("0", False)
     sk = values(f, (0, 0x0B))
-    check("gelen kutusu eşitleme başlatma", code == 200 and sk, (code, f))
+    check("inbox sync start", code == 200 and sk, (code, f))
     if sk:
         code, f = sync(sk[0], True)
         text = [v for _, v in f]
-        check("gelen kutusu içeriği", code == 200 and values(f, (0, 0x0B)), (code, f[:10]))
+        check("inbox content", code == 200 and values(f, (0, 0x0B)), (code, f[:10]))
         if SUBJECT:
-            check("gönderilen e-posta ActiveSync ile geliyor", any(SUBJECT in v for v in text), text[:20])
+            check("sent e-mail arrives over ActiveSync", any(SUBJECT in v for v in text), text[:20])
 
-print(f"\n{sum(RESULTS)}/{len(RESULTS)} geçti")
+print(f"\n{sum(RESULTS)}/{len(RESULTS)} passed")
 sys.exit(0 if all(RESULTS) else 1)
