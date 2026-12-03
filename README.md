@@ -12,6 +12,10 @@ Z-Push (ActiveSync) installer for Zimbra.
 
 ## Installation
 
+Only this one file is needed. It is self-contained: Z-Push, the Zimbra Backend and the install
+scripts are packed inside it. Cloning the repository is not required. System packages (PHP, nginx)
+are installed from the Ubuntu repositories.
+
 ```bash
 curl -LO https://raw.githubusercontent.com/burakmucahit/z-push-zimbra/main/dist/z-push-install-2.7.7.sh
 sudo bash z-push-install-2.7.7.sh
