@@ -42,7 +42,10 @@ Account type Exchange, server = Zimbra host name, user name = full e-mail addres
 - `config.php` is rewritten when the installer runs again; the previous copy is kept in `/var/backups/z-push/`.
 - After a Zimbra upgrade the proxy routing is restored within 15 minutes.
 
-## Rebuilding the package
+## Development
+
+Sources are in `src/`; the installer in `dist/` is generated from them. After a change, rebuild
+and commit both:
 
 ```bash
 ./build.sh

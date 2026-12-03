@@ -5,10 +5,12 @@
 #   MAX_DEVICES=80 TZ_NAME=Europe/Istanbul sudo -E ./install.sh
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
+VENDOR="$HERE/vendor"
+[[ -d "$VENDOR" ]] || VENDOR="$HERE/../vendor"
 
 ZPUSH_TAG="2.7.7"
-ZPUSH_TGZ="$HERE/vendor/z-push-$ZPUSH_TAG.tar.gz"
-BACKEND_TGZ="$HERE/vendor/zimbra75.tgz"
+ZPUSH_TGZ="$VENDOR/z-push-$ZPUSH_TAG.tar.gz"
+BACKEND_TGZ="$VENDOR/zimbra75.tgz"
 BACKEND_SHA="e090080b70bf1b722833b50e04a5f12c1a3421a2eeb667638d02b7fc37059ebf"
 ZP=/usr/share/z-push
 LIB=/usr/local/lib/z-push
@@ -32,7 +34,7 @@ esac
 [[ "$MAX_DEVICES" =~ ^[0-9]+$ ]] || die "MAX_DEVICES must be a number"
 [[ -f "$BACKEND_TGZ" && -f "$ZPUSH_TGZ" ]] || die "source archives are missing in vendor/"
 echo "$BACKEND_SHA  $BACKEND_TGZ" | sha256sum -c --quiet || die "Zimbra backend archive is corrupt"
-(cd "$HERE/vendor" && sha256sum -c --quiet "z-push-$ZPUSH_TAG.sha256") || die "Z-Push archive is corrupt"
+(cd "$VENDOR" && sha256sum -c --quiet "z-push-$ZPUSH_TAG.sha256") || die "Z-Push archive is corrupt"
 
 HOST="$(z zmhostname)"
 TZ_NAME="${TZ_NAME:-Europe/Istanbul}"

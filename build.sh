@@ -20,7 +20,7 @@ if [[ ! -f "$SRC" ]]; then
 fi
 
 mkdir -p "$W/p/vendor" "$HERE/dist"
-cp "$HERE/install.sh" "$HERE/proxy.sh" "$HERE/uninstall.sh" "$HERE/test.py" "$HERE/README.md" "$HERE/LICENSE" "$W/p/"
+cp "$HERE/src/install.sh" "$HERE/src/proxy.sh" "$HERE/src/uninstall.sh" "$HERE/src/test.py" "$HERE/README.md" "$HERE/LICENSE" "$W/p/"
 cp "$SRC" "$HERE/vendor/z-push-$TAG.sha256" "$HERE/vendor/zimbra75.tgz" "$W/p/vendor/"
 chmod 755 "$W/p/"*.sh
 tar -C "$W/p" --owner=0 --group=0 -czf "$W/payload.tar.gz" .
