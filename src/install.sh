@@ -10,8 +10,8 @@ VENDOR="$HERE/vendor"
 
 ZPUSH_TAG="2.7.7"
 ZPUSH_TGZ="$VENDOR/z-push-$ZPUSH_TAG.tar.gz"
-BACKEND_TGZ="$VENDOR/zimbra75.tgz"
-BACKEND_SHA="e090080b70bf1b722833b50e04a5f12c1a3421a2eeb667638d02b7fc37059ebf"
+BACKEND_TGZ="$VENDOR/zimbra76.tgz"
+BACKEND_SHA="0ba0bebc62299ca4f2aa1f34284c86647119cdce3940d3549e4b0e206aebb358"
 ZP=/usr/share/z-push
 LIB=/usr/local/lib/z-push
 BACKUPS=/var/backups/z-push
@@ -101,7 +101,7 @@ tar -xzf "$BACKEND_TGZ" -C "$W"
 NEW="$W/new"
 mkdir -p "$NEW/backend/zimbra"
 cp -R "$W/z-push-$ZPUSH_TAG/." "$NEW/"
-cp -R "$W/zimbra75/." "$NEW/backend/zimbra/"
+cp -R "$W/zimbra76/." "$NEW/backend/zimbra/"
 
 step "Configuration"
 set_define() { # file name php-value
@@ -120,6 +120,10 @@ if ! grep -qE "^[[:space:]]*define\('ZIMBRA_SSL_VERIFYPEER'" "$ZC"; then
 fi
 set_define "$ZC" ZIMBRA_DISABLE_URL_OVERRIDE "true"
 set_define "$ZC" ZIMBRA_GETMESSAGELIST_USE_REST_API "false"
+# Release 76 ships the author's own settings enabled; restore the Release 75 defaults.
+sed -i -E "s|^[[:space:]]*define\('ZIMBRA_CUSTOM_AUTH_PAGE',|//    &|" "$ZC"
+set_define "$ZC" ZIMBRA_SMART_FOLDERS "true"
+set_define "$ZC" ZIMBRA_RETRIES_ON_HOST_CONNECT_ERROR "5"
 if [[ ! -f "$NEW/backend/zimbra/vendor/autoload.php" ]]; then
   mkdir -p "$NEW/backend/zimbra/vendor"
   echo '<?php // JSON Machine is not installed' >"$NEW/backend/zimbra/vendor/autoload.php"

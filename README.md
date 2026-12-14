@@ -3,7 +3,7 @@
 Z-Push (ActiveSync) installer for Zimbra.
 
 - Z-Push 2.7.7: https://github.com/Z-Hub/Z-Push
-- Zimbra Backend 75: https://sourceforge.net/projects/zimbrabackend/
+- Zimbra Backend 76: https://sourceforge.net/projects/zimbrabackend/
 
 ## Requirements
 
@@ -57,4 +57,4 @@ and commit both:
 
 ## License
 
-Z-Push is AGPL-3.0 (see `LICENSE`). Zimbra Backend is GPL v2 (see the file headers in `vendor/zimbra75.tgz`).
+Z-Push is AGPL-3.0 (see `LICENSE`). Zimbra Backend is GPL v2 (see the file headers in `vendor/zimbra76.tgz`).
