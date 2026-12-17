@@ -127,6 +127,8 @@ set_define "$C" TIMEZONE "'$TZ_NAME'"
 set_define "$C" BACKEND_PROVIDER "'BackendZimbra'"
 set_define "$C" USE_CUSTOM_REMOTE_IP_HEADER "'HTTP_X_FORWARDED_FOR'"
 set_define "$C" LOGAUTHFAIL "true"
+# Release 76 ships with the author's own ZIMBRA_URL active; comment out every active one first
+sed -i -E "s|^[[:space:]]*define\('ZIMBRA_URL',|//    &|" "$ZC"
 set_define "$ZC" ZIMBRA_URL "'https://$HOST'"
 if ! grep -qE "^[[:space:]]*define\('ZIMBRA_SSL_VERIFYPEER'" "$ZC"; then
   sed -i -E "0,/^[[:space:]]*define\('ZIMBRA_URL'.*/s||&\n    define('ZIMBRA_SSL_VERIFYPEER', true);\n    define('ZIMBRA_SSL_VERIFYHOST', true);|" "$ZC"

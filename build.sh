@@ -15,7 +15,7 @@ if [[ ! -f "$SRC" ]]; then
   [[ "$(git -C "$W/repo" rev-parse HEAD)" == "$COMMIT" ]] || { echo "ERROR: unexpected commit"; exit 1; }
   cp -R "$W/repo/src" "$W/z-push-$TAG"
   cp "$W/repo/LICENSE" "$W/z-push-$TAG/LICENSE"
-  tar -C "$W" --owner=0 --group=0 -czf "$SRC" "z-push-$TAG"
+  tar -C "$W" --owner=0 --group=0 --no-xattrs -czf "$SRC" "z-push-$TAG"
   (cd "$HERE/vendor" && sha256sum "z-push-$TAG.tar.gz" >"z-push-$TAG.sha256")
 fi
 
@@ -23,7 +23,7 @@ mkdir -p "$W/p/vendor" "$HERE/dist"
 cp "$HERE/src/install.sh" "$HERE/src/proxy.sh" "$HERE/src/uninstall.sh" "$HERE/src/test.py" "$HERE/README.md" "$HERE/LICENSE" "$W/p/"
 cp "$SRC" "$HERE/vendor/z-push-$TAG.sha256" "$HERE/vendor/zimbra76.tgz" "$W/p/vendor/"
 chmod 755 "$W/p/"*.sh
-tar -C "$W/p" --owner=0 --group=0 -czf "$W/payload.tar.gz" .
+tar -C "$W/p" --owner=0 --group=0 --no-xattrs -czf "$W/payload.tar.gz" .
 SUM="$(sha256sum "$W/payload.tar.gz" | cut -d' ' -f1)"
 cat >"$OUT" <<HEADER
 #!/usr/bin/env bash
