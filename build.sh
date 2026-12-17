@@ -2,8 +2,8 @@
 # Builds dist/z-push-install-<version>.sh
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-TAG="2.7.7"
-COMMIT="c5c8bdde144e70c86fafe6eef9a1c4e6b6d382dc"
+TAG="2.8.0"
+COMMIT="e1751a201c2583ac3a40828df94338dac3995ff7"
 SRC="$HERE/vendor/z-push-$TAG.tar.gz"
 OUT="$HERE/dist/z-push-install-$TAG.sh"
 W="$(mktemp -d)"

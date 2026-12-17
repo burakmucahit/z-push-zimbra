@@ -8,14 +8,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 VENDOR="$HERE/vendor"
 [[ -d "$VENDOR" ]] || VENDOR="$HERE/../vendor"
 
-ZPUSH_TAG="2.7.7"
+ZPUSH_TAG="2.8.0"
 ZPUSH_TGZ="$VENDOR/z-push-$ZPUSH_TAG.tar.gz"
 BACKEND_TGZ="$VENDOR/zimbra76.tgz"
 BACKEND_SHA="0ba0bebc62299ca4f2aa1f34284c86647119cdce3940d3549e4b0e206aebb358"
 ZP=/usr/share/z-push
 LIB=/usr/local/lib/z-push
 BACKUPS=/var/backups/z-push
-PHP_SUPPORTED="8.3 8.2 8.1 7.4"
+PHP_SUPPORTED="8.3 8.4"
 PHP_MODULES="fpm cli soap mbstring curl intl xml"
 MAX_DEVICES="${MAX_DEVICES:-50}"
 
@@ -62,7 +62,20 @@ if [[ -n "$PHPV" ]]; then
   echo "Using installed PHP $PHPV"
 else
   PHPV="$(apt-cache depends php-fpm 2>/dev/null | sed -n 's/.*Depends: php\([0-9]\.[0-9]\)-fpm.*/\1/p' | head -1)"
-  [[ " $PHP_SUPPORTED " == *" $PHPV "* ]] || die "no supported PHP found (needed: $PHP_SUPPORTED)"
+  if [[ " $PHP_SUPPORTED " != *" $PHPV "* ]]; then
+    # Ubuntu 22.04 ships PHP 8.1; Z-Push 2.8 needs 8.3+, available from the ondrej/php PPA
+    PHPV="8.3"
+    if ! apt-cache policy "php$PHPV-fpm" 2>/dev/null | grep -q 'Candidate: [0-9]'; then
+      echo "PHP $PHPV is not in the system repositories; adding the ondrej/php PPA"
+      command -v add-apt-repository >/dev/null \
+        || apt-get -y -qq install --no-install-recommends software-properties-common >/dev/null \
+        || die "could not install software-properties-common"
+      LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php >/dev/null || die "could not add the ondrej/php PPA"
+      apt-get -y -qq update >/dev/null
+    fi
+    apt-cache policy "php$PHPV-fpm" 2>/dev/null | grep -q 'Candidate: [0-9]' \
+      || die "no supported PHP found (needed: $PHP_SUPPORTED)"
+  fi
   [[ -z "$installed" ]] || echo "Installed versions are not supported; they are left untouched"
   echo "Installing PHP $PHPV"
 fi
